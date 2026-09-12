@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invaders - A 1-Bit Defense</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0a08;display:flex;flex-direction:column;align-items:center;min-height:100vh;font-family:Inter,sans-serif;color:#eae3d0}
+h1{font-family:Fraunces,serif;font-weight:500;font-size:22px;margin:22px 0 2px;letter-spacing:.08em}
+.sub{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8f8672;margin-bottom:14px}
+#frame{border:1px solid #2b271f;border-radius:10px;padding:14px;background:#12100b;box-shadow:0 12px 50px rgba(0,0,0,.6)}
+canvas{display:block;background:#080807;border-radius:4px}
+.keys{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8f8672;margin-top:12px}
+.keys b{color:#eae3d0;font-weight:500}
+</style></head><body>
+<h1>INVADERS</h1><div class="sub">a 1-bit shoreline defense · 1978, rebuilt by hand</div>
+<div id="frame"><canvas id="c" width="720" height="640"></canvas></div>
+<div class="keys"><b>← →</b> move · <b>space</b> fire · <b>enter</b> start</div>
+<script>
+window.addEventListener('error',e=>{document.title='ERR '+(e.error&&e.error.stack?e.error.stack.split('\n').slice(0,2).join(' // '):e.message);});
+const C=document.getElementById('c'),X=C.getContext('2d'),W=720,H=640;
+const INK='#eae3d0',ACC='#d98a5a';
+// 1-bit sprites (11x8, 8x6, etc.)
+const SP=[
+ ['..X.....X..','...X...X...','..XXXXXXX..','.XX.XXX.XX.','XXXXXXXXXXX','X.XXXXXXX.X','X.X.....X.X','...XX.XX...'],
+ ['...XX...XX...','....XXXX....','..XXXXXXXX..','.XX..XX..XX.','XXXXXXXXXXXX','X.XXXXXXXX.X','X.X......X.X','..XX....XX..'],
+ ['....XX....','...XXXX...','..XXXXXX..','.XX.XX.XX.','.XXXXXXXX.','..X.XX.X..','.X.X..X.X.','X..X..X..X'],
+ ['......XX......','.....XXXX.....','....XXXXXX....','...XXXXXXXX...','..XX..XX..XX..','..XXXXXXXXXX..','....X.XX.X....','...X......X...']];
+const UFO=['....XXXXXXX....','..XXXXXXXXXXX..','.XXXXXXXXXXXXX.','XXX.XXX.XXX.XXX','XXXXXXXXXXXXXXX','..XXX.....XXX..'];
+let inv,dir,iy,bullets,foes,bunkers,px,score,lives,state,ufo,stepT,anim=0;
+const R=(a,b)=>a+Math.random()*(b-a);
+function mkBunker(x){const g=[];for(let r=0;r<6;r++){const row=[];for(let c=0;c<22;c++){const dx=Math.abs(c-10.5)/10.5,dy=r/5;row.push(dy<.25+dx*.5?0:1);}g.push(row);}return{x,y:H-150,g};}
+function newWave(){inv=[];for(let r=0;r<5;r++)for(let c=0;c<10;c++)inv.push({c,r,x:60+c*56,y:70+r*44,t:r===0?2:r<3?0:1,alive:true});
+ dir=1;iy=0;stepT=0;bullets=[];foes=[];ufo=null;}
+function reset(){bunkers=[90,250,410,570].map(mkBunker);px=W/2;score=0;lives=3;state='title';newWave();}
+reset();
+const keys={};addEventListener('keydown',e=>{keys[e.key]=true;if(e.key==='Enter'&&state!=='play'){if(lives<=0)reset();newWave();state='play';}if(e.key===' ')e.preventDefault();});
+addEventListener('keyup',e=>keys[e.key]=false);
+function spr(s,x,y,k,col){if(!s)return;X.fillStyle=col||INK;s.forEach((row,r)=>{for(let c=0;c<row.length;c++)if(row[c]==='X')X.fillRect(x+c*k,y+r*k,k,k);});}
+function blastBunker(bx,bw,bh){bunkers.forEach(b=>{if(bx<b.x||bx>b.x+22*3)return;
+ const c=Math.max(0,Math.min(21,((bx-b.x)/3)|0));const r=Math.max(0,Math.min(5,((bh-b.y)/3)|0));
+ for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr>=0&&rr<6&&cc>=0&&cc<22&&Math.random()<.8)b.g[rr][cc]=0;}});}
+function invAt(x,y,w,h){for(const v of inv){if(!v.alive)continue;
+ if(x<v.x+33&&x+w>v.x&&y<v.y+24&&y+h>v.y)return v;}return null;}
+let last=0,fireCd=0;
+function step(dt){
+ if(state!=='play')return;
+ fireCd-=dt;
+ if(keys['ArrowLeft'])px=Math.max(20,px-280*dt);
+ if(keys['ArrowRight'])px=Math.min(W-20,px+280*dt);
+ if(keys[' ']&&fireCd<=0&&!bullets.length){bullets.push({x:px,y:H-86});fireCd=.4;}
+ bullets.forEach(b=>b.y-=520*dt);bullets=bullets.filter(b=>b.y>40&&!b.dead);
+ foes.forEach(f=>f.y+=170*dt);foes=foes.filter(f=>f.y<H-40&&!f.dead);
+ // march
+ stepT+=dt;const alive=inv.filter(v=>v.alive);
+ const interval=Math.max(.06,.55-alive.length*.012);
+ if(stepT>=interval){stepT=0;anim^=1;
+  let edge=false;alive.forEach(v=>{if((dir>0&&v.x>W-70)||(dir<0&&v.x<30))edge=true;});
+  if(edge){dir*=-1;alive.forEach(v=>v.y+=14);}else alive.forEach(v=>v.x+=dir*9);
+  if(Math.random()<.28){const shooter=alive[(Math.random()*alive.length)|0];foes.push({x:shooter.x+16,y:shooter.y+26});}
+  if(alive.some(v=>v.y>H-160)){lives=0;state='over';}}
+ // ufo
+ if(!ufo&&Math.random()<dt*.05)ufo={x:-60,vx:70};
+ if(ufo){ufo.x+=ufo.vx*dt;if(ufo.x>W+60)ufo=null;}
+ // collisions
+ for(const b of bullets){
+  const hit=invAt(b.x-2,b.y-4,4,8);
+  if(hit){hit.alive=false;b.dead=true;score+=(hit.t===2?30:hit.t===0?10:20);}
+  if(ufo&&b.x>ufo.x&&b.x<ufo.x+45&&b.y<56&&b.y>30){ufo=null;b.dead=true;score+=150;}
+  if(b.y>H-160)blastBunker(b.x,b.x,b.y);}
+ for(const f of foes){if(Math.hypot(f.x-px,f.y-(H-60))<14){f.dead=true;lives--;if(lives<=0)state='over';}
+  if(f.y>H-160)blastBunker(f.x,f.x,f.y);
+  for(const b of bullets)if(Math.abs(b.x-f.x)<5&&Math.abs(b.y-f.y)<7){f.dead=true;b.dead=true;}}
+ bullets=bullets.filter(b=>!b.dead);foes=foes.filter(f=>!f.dead);
+ if(!inv.some(v=>v.alive)){score+=100;newWave();}}
+function draw(){X.clearRect(0,0,W,H);
+ X.strokeStyle='rgba(234,227,208,.25)';X.beginPath();X.moveTo(0,H-40);X.lineTo(W,H-40);X.stroke();
+ const FR=[[0,1],[2,2],[3,3]];inv.forEach(v=>{if(v.alive)spr(SP[FR[v.t][anim]],v.x,v.y,3);});
+ if(ufo)spr(UFO,ufo.x,34,3,ACC);
+ bullets.forEach(b=>{X.fillStyle=INK;X.fillRect(b.x-1.5,b.y-8,3,9);});
+ foes.forEach(f=>{X.fillStyle=ACC;X.fillRect(f.x-1.5,f.y,3,8);X.fillRect(f.x-3.5,f.y+5,2,4);});
+ bunkers.forEach(b=>{b.g.forEach((row,r)=>row.forEach((v,c)=>{if(v)X.fillRect(b.x+c*3,b.y+r*3,3,3);}));});
+ // cannon
+ X.fillStyle=INK;X.beginPath();X.moveTo(px-16,H-56);X.lineTo(px+16,H-56);X.lineTo(px+12,H-66);X.lineTo(px-12,H-66);X.closePath();X.fill();X.fillRect(px-2,H-78,4,14);
+ X.font='500 16px "IBM Plex Mono"';X.textAlign='left';X.fillText(String(score).padStart(5,'0'),16,26);
+ X.textAlign='right';X.fillText('LIVES '+lives,W-16,26);
+ if(state==='title'){X.textAlign='center';X.font='300 42px Fraunces, serif';X.fillText('Invaders',W/2,H/2-60);
+  X.font='400 12px "IBM Plex Mono"';X.fillStyle='#8f8672';X.fillText('press enter',W/2,H/2-28);}
+ if(state==='over'){X.textAlign='center';X.font='300 42px Fraunces, serif';X.fillText('The Shore Has Fallen',W/2,H/2-60);
+  X.font='400 12px "IBM Plex Mono"';X.fillStyle='#8f8672';X.fillText('score '+score+' · enter to defend again',W/2,H/2-28);}}
+function loop(t){const dt=Math.min((t-last)/1000,.05)||0;last=t;step(dt);draw();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+if(location.search.includes('qa=1')){state='play';score=13720;lives=2;for(let i=0;i<90;i++)step(1/60);ufo={x:W*.4,vx:70};bullets.push({x:px,y:H-140});foes.push({x:W*.3,y:H*.5},{x:W*.7,y:H*.62});}
+</script></body></html>
