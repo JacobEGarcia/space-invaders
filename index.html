@@ -9,6 +9,19 @@ h1{font-family:Fraunces,serif;font-weight:500;font-size:22px;margin:22px 0 2px;l
 canvas{display:block;background:#080807;border-radius:4px}
 .keys{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#8f8672;margin-top:12px}
 .keys b{color:#eae3d0;font-weight:500}
+</style><style id="hand">
+body{background:#1f4e6b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");font-family:"Courier Prime",monospace;color:#f4ead0;padding:0 10px 24px;box-sizing:border-box}
+h1{font-family:Rye,serif;font-weight:400;font-size:clamp(30px,8.5vw,52px);color:#e8b23a;text-shadow:3px 3px 0 #1a120a;text-align:center;letter-spacing:.02em;margin:22px 0 4px;line-height:1.1}
+.sub{font-family:"Courier Prime",monospace;font-size:13px;color:#f4ead0;text-align:center;margin-bottom:16px}
+#frame{border:3px solid #e8b23a;outline:2px solid #1a120a;border-radius:22px;background:#15110c;padding:12px;box-shadow:inset 0 0 0 6px #241c12,0 18px 34px -16px #000;max-width:100%;box-sizing:border-box}
+#frame canvas{max-width:100%;height:auto;max-height:66vh;width:auto;border-radius:12px;touch-action:none}
+.keys{font-family:"Courier Prime",monospace;font-size:12px;color:#f4ead0;text-align:center}.keys b{color:#e8b23a}
+#pad{display:none;width:100%;max-width:420px;margin-top:18px;justify-content:space-between;align-items:center;gap:8px;user-select:none;-webkit-user-select:none;touch-action:none}
+#pad .d{display:flex;gap:10px}#pad button{width:62px;height:62px;border-radius:50%;border:3px solid #120d08;background:#2c251c;color:#f4ead0;font:20px serif;box-shadow:0 6px 0 #120d08;touch-action:none;-webkit-tap-highlight-color:transparent;padding:0}
+#pad button.on{transform:translateY(5px);box-shadow:0 1px 0 #120d08}#pad .fire{width:78px;height:78px;background:#b23320;font:700 15px "Courier Prime",monospace}
+#pad .start{width:auto;height:38px;border-radius:20px;padding:0 14px;font:700 13px "Courier Prime",monospace;background:#e8b23a;color:#1a120a}
+@media(pointer:coarse){#pad{display:flex}.keys{display:none}}
+@media(pointer:coarse) and (max-width:420px){#pad button{width:50px;height:50px}#pad .d{gap:6px}#pad .fire{width:66px;height:66px}#pad .start{width:auto;height:36px;padding:0 10px}}
 </style></head><body>
 <h1>INVADERS</h1><div class="sub">a 1-bit shoreline defense · 1978, rebuilt by hand</div>
 <div id="frame"><canvas id="c" width="720" height="640"></canvas></div>
@@ -81,11 +94,12 @@ function draw(){X.clearRect(0,0,W,H);
  X.fillStyle=INK;X.beginPath();X.moveTo(px-16,H-56);X.lineTo(px+16,H-56);X.lineTo(px+12,H-66);X.lineTo(px-12,H-66);X.closePath();X.fill();X.fillRect(px-2,H-78,4,14);
  X.font='500 16px "IBM Plex Mono"';X.textAlign='left';X.fillText(String(score).padStart(5,'0'),16,26);
  X.textAlign='right';X.fillText('LIVES '+lives,W-16,26);
- if(state==='title'){X.textAlign='center';X.font='300 42px Fraunces, serif';X.fillText('Invaders',W/2,H/2-60);
-  X.font='400 12px "IBM Plex Mono"';X.fillStyle='#8f8672';X.fillText('press enter',W/2,H/2-28);}
+ if(state==='title'||state==='over'){X.fillStyle='rgba(12,10,8,.9)';X.fillRect(30,H/2-130,W-60,160);X.fillStyle='#ece5d2';}if(state==='title'){X.textAlign='center';X.font='300 42px Fraunces, serif';X.fillText('Invaders',W/2,H/2-60);
+  X.font='400 '+(innerWidth<700?30:14)+'px "Courier Prime"';X.fillStyle='#8f8672';X.fillText((matchMedia('(pointer:coarse)').matches?'tap start':'press enter'),W/2,H/2-28);}
  if(state==='over'){X.textAlign='center';X.font='300 42px Fraunces, serif';X.fillText('The Shore Has Fallen',W/2,H/2-60);
-  X.font='400 12px "IBM Plex Mono"';X.fillStyle='#8f8672';X.fillText('score '+score+' · enter to defend again',W/2,H/2-28);}}
+  X.font='400 '+(innerWidth<700?30:14)+'px "Courier Prime"';X.fillStyle='#8f8672';X.fillText('score '+score+' · enter to defend again',W/2,H/2-28);}}
 function loop(t){const dt=Math.min((t-last)/1000,.05)||0;last=t;step(dt);draw();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 if(location.search.includes('qa=1')){state='play';score=13720;lives=2;for(let i=0;i<90;i++)step(1/60);ufo={x:W*.4,vx:70};bullets.push({x:px,y:H-140});foes.push({x:W*.3,y:H*.5},{x:W*.7,y:H*.62});}
-</script></body></html>
+</script><div id="pad"><div class="d"><button data-k="ArrowLeft" aria-label="ArrowLeft">◀</button><button data-k="ArrowRight" aria-label="ArrowRight">▶</button></div><button class="start" data-k="Enter">start</button><button class="fire" data-k=" ">fire</button></div><script>for(const b of document.querySelectorAll('#pad button')){const k=b.dataset.k,f=(t)=>dispatchEvent(new KeyboardEvent(t,{key:k}));
+b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('on');f('keydown')});for(const t of['pointerup','pointercancel','pointerleave'])b.addEventListener(t,()=>{if(b.classList.contains('on')){b.classList.remove('on');f('keyup')}});b.addEventListener('contextmenu',e=>e.preventDefault())}</script></body></html>
